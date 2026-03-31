@@ -1,6 +1,5 @@
 # Stratiq Business Performance Dashboard
 
-
 A professional, client-facing business intelligence dashboard built with Streamlit. Designed as a portfolio piece demonstrating Stratiq's data consulting capability to SMB clients — entirely framed in business language with no technical jargon visible to the end user.
 
 ---
@@ -24,29 +23,35 @@ A professional, client-facing business intelligence dashboard built with Streaml
 
 ```
 business-performance-dash/
-├── app.py                  # Main Streamlit application
-├── requirements.txt        # Python dependencies
+├── app.py                        # Main Streamlit application
+├── requirements.txt              # Python dependencies
+├── Dockerfile                    # Container build instructions
+├── .dockerignore                 # Files excluded from Docker image
 ├── .streamlit/
-│   └── config.toml         # Theme configuration
+│   └── config.toml               # Streamlit theme configuration
+├── .github/
+│   └── workflows/
+│       └── deploy.yml            # GitHub Actions CI/CD pipeline
 ├── data/
-│   └── superstore.csv      # Source dataset (Superstore sales data)
+│   └── superstore.csv            # Source dataset
 ├── utils/
 │   ├── __init__.py
-│   └── helpers.py          # Data loading, filtering, and formatting logic
+│   └── helpers.py                # Data loading, filtering, and formatting logic
 ├── tests/
 │   ├── __init__.py
-│   └── test_helpers.py     # Unit tests for helpers.py
-└── venv/                   # Virtual environment (not committed)
+│   └── test_helpers.py           # Unit tests for helpers.py
+└── venv/                         # Virtual environment (not committed)
 ```
 
 ---
 
-## Setup
+## Local Setup
 
 **Prerequisites:** Python 3.9 or later
 
-**1. Clone or navigate to the project folder:**
+**1. Clone the repository:**
 ```bash
+git clone https://github.com/YOUR_USERNAME/business-performance-dash.git
 cd business-performance-dash
 ```
 
@@ -62,16 +67,77 @@ venv\Scripts\activate           # Windows
 pip install -r requirements.txt
 ```
 
----
-
-## Running the Dashboard
-
+**4. Run the dashboard:**
 ```bash
-source venv/bin/activate
 streamlit run app.py
 ```
 
 Open **http://localhost:8501** in your browser.
+
+---
+
+## Running with Docker
+
+**Build the image:**
+```bash
+docker build -t business_performance_dash .
+```
+
+**Run the container:**
+```bash
+docker run -d -p 8502:8502 --name business-performance-dash business_performance_dash
+```
+
+Open **http://localhost:8502** in your browser.
+
+**Stop the container:**
+```bash
+docker stop business-performance-dash
+docker rm business-performance-dash
+```
+
+---
+
+## CI/CD — GitHub Actions
+
+Every push to the `main` branch triggers an automated deployment pipeline defined in `.github/workflows/deploy.yml`.
+
+**What the pipeline does:**
+1. SSHs into the EC2 instance using stored credentials
+2. Pulls the latest code from `main`
+3. Rebuilds the Docker image
+4. Stops and removes the existing container
+5. Starts a fresh container on port `8502` with `--restart always`
+
+**Required GitHub Secrets:**
+
+Go to your repository → **Settings → Secrets and variables → Actions** and add:
+
+| Secret Name | Description |
+|---|---|
+| `EC2_HOST` | Public IP address of your EC2 instance |
+| `EC2_USER` | SSH username for the EC2 instance |
+| `EC2_KEY` | Full contents of your `.pem` private key file (OpenSSH format) |
+
+**Note on the SSH key:** GitHub Actions requires the key in OpenSSH format. If your key starts with `-----BEGIN RSA PRIVATE KEY-----`, convert it first:
+```bash
+cp your-key.pem /tmp/converted-key.pem
+ssh-keygen -p -m OpenSSH -f /tmp/converted-key.pem -N ""
+cat /tmp/converted-key.pem | pbcopy
+```
+Then paste the clipboard contents as the `EC2_KEY` secret value.
+
+**One-time EC2 setup** (required before the first pipeline run):
+```bash
+ssh -i /path/to/your-key.pem USER@YOUR_EC2_HOST
+cd ~
+git clone https://github.com/YOUR_USERNAME/business-performance-dash.git
+exit
+```
+
+The pipeline does `git pull`, not `git clone` — so the repo must exist on the server before the first run.
+
+**EC2 Security Group:** Ensure inbound TCP traffic is allowed on the port the container runs on (Custom TCP rule, Source `0.0.0.0/0`).
 
 ---
 
@@ -82,7 +148,7 @@ source venv/bin/activate
 pytest tests/ -v
 ```
 
-All 43 tests should pass in under 2 seconds. The test suite covers:
+All 43 tests pass in under 2 seconds. The test suite covers:
 
 | Module | Tests |
 |---|---|
@@ -127,7 +193,14 @@ Key columns used: `Order Date`, `Category`, `Sub-Category`, `Region`, `Segment`,
 | Sidebar | `#4E7A5F` |
 | Primary accent | `#2ECC71` |
 | Navy (bars) | `#2E5B8A` |
-| Ochre (trend) | `#C9882A` |
+| Ochre (trend line) | `#C9882A` |
 | Positive indicator | `#2ECC71` |
 | Negative indicator | `#E74C3C` |
 | Neutral (charts) | `#3498DB` |
+
+---
+
+## License
+
+Copyright (c) 2026 Stratiq. All rights reserved.
+This software is proprietary and confidential. Unauthorised copying, distribution, or modification is strictly prohibited.
