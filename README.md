@@ -1,5 +1,6 @@
 # Stratiq Business Performance Dashboard
 
+
 A professional, client-facing business intelligence dashboard built with Streamlit. Designed as a portfolio piece demonstrating Stratiq's data consulting capability to SMB clients — entirely framed in business language with no technical jargon visible to the end user.
 
 ---
